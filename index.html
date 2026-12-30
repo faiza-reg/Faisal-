@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SalonFlow Pro — Booking & Hisaab-Kitaab</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            gold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+            obsidian: {
+              900: '#0b0e14',
+              800: '#131822',
+              700: '#1c2331',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      padding-bottom: 5.5rem; /* Space for mobile bottom nav */
+    }
+    /* Custom scrollbar for clean UI */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.35);
+      border-radius: 9999px;
+    }
+    .glass-card {
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-obsidian-900 dark:text-slate-100 transition-colors duration-200 min-h-screen">
+
+  <!-- Toast Notification Banner (No alert/confirm used) -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 font-semibold text-sm shadow-xl border border-amber-400/40 flex items-center gap-2 transition-all">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">Saved successfully!</span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/85 dark:bg-obsidian-900/90 glass-card border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Salon Logo Badge -->
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/>
+            <line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/>
+            <line x1="8.12" y1="8.12" x2="12" y2="12"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 id="header-salon-name" class="text-base sm:text-lg font-extrabold tracking-tight truncate">Royal Cuts Salon</h1>
+          <p id="header-date" class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium"></p>
+        </div>
+      </div>
+
+      <!-- Theme Toggle & Quick Walk-in Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="owner-lock-btn" onclick="handleOwnerBadgeClick()" title="Owner PIN Lock / Unlock" class="px-2.5 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-amber-400 hover:opacity-85 transition flex items-center gap-1.5 text-xs font-bold cursor-pointer">
+          <span id="owner-lock-icon">🔒</span>
+          <span id="owner-lock-label" class="hidden sm:inline">Owner Locked</span>
+        </button>
+        <button id="theme-toggle-btn" title="Toggle Dark/Light Mode" class="p-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-amber-400 hover:opacity-80 transition cursor-pointer">
+          <span id="theme-icon">☀️</span>
+        </button>
+        <button onclick="openBookingModal()" class="px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md shadow-amber-500/20 flex items-center gap-1.5 transition active:scale-95 cursor-pointer">
+          <span class="text-base leading-none">+</span>
+          <span>Walk-in</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 pb-8">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel animate-slide-up space-y-4">
+      <!-- Greeting & Quick Summary Banner -->
+      <div class="rounded-3xl p-5 bg-gradient-to-br from-slate-900 via-obsidian-800 to-slate-900 text-white border border-amber-500/30 shadow-xl relative overflow-hidden">
+        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-amber-500/15 blur-2xl pointer-events-none"></div>
+        <div class="relative z-10">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Today's Total Revenue</span>
+            <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold">Live</span>
+          </div>
+          <div id="dash-revenue" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">₹0</div>
+          <p class="text-xs text-slate-300 mt-1">Completed & paid bookings ka total (aaj ke liye).</p>
+
+          <div class="grid grid-cols-2 gap-2.5 mt-4 pt-4 border-t border-white/10">
+            <div class="bg-white/5 rounded-2xl p-3">
+              <span class="text-[11px] text-slate-300 block">💵 Cash Today</span>
+              <span id="dash-cash" class="text-lg font-bold text-amber-300">₹0</span>
+            </div>
+            <div class="bg-white/5 rounded-2xl p-3">
+              <span class="text-[11px] text-slate-300 block">📱 UPI / Online</span>
+              <span id="dash-upi" class="text-lg font-bold text-emerald-300">₹0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KPI Stats Grid -->
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-white dark:bg-obsidian-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400 block">Total Bookings</span>
+          <span id="dash-total" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-0.5 block">0</span>
+        </div>
+        <div class="bg-white dark:bg-obsidian-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+          <span class="text-[11px] font-medium text-amber-600 dark:text-amber-400 block">Pending</span>
+          <span id="dash-pending" class="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5 block">0</span>
+        </div>
+        <div class="bg-white dark:bg-obsidian-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm text-center">
+          <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 block">Completed</span>
+          <span id="dash-completed" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5 block">0</span>
+        </div>
+      </div>
+
+      <!-- Quick Action Row -->
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="openBookingModal()" class="p-4 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/15 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
+          <span>✂️</span>
+          <span>New Booking / Walk-in</span>
+        </button>
+        <button onclick="switchTab('queue')" class="p-4 rounded-2xl bg-white dark:bg-obsidian-800 hover:bg-slate-50 dark:hover:bg-obsidian-700 text-slate-800 dark:text-slate-100 font-bold text-sm border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-2 transition active:scale-95 cursor-pointer">
+          <span>📋</span>
+          <span>View Queue</span>
+        </button>
+      </div>
+
+      <!-- Upcoming / Pending Queue Preview -->
+      <div class="bg-white dark:bg-obsidian-800 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <span>🕒</span> Aaj Ki Pending Appointments
+          </h2>
+          <button onclick="switchTab('queue')" class="text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">See All →</button>
+        </div>
+        <div id="dash-upcoming-list" class="space-y-2.5">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: QUEUE / APPOINTMENTS ==================== -->
+    <section id="tab-queue" class="tab-panel hidden animate-slide-up space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Appointments & Queue</h2>
+        <button onclick="openBookingModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shadow-sm cursor-pointer self-start sm:self-auto">
+          + Add Appointment
+        </button>
+      </div>
+
+      <!-- Search Bar -->
+      <div class="relative">
+        <input id="queue-search" type="text" placeholder="Search client name, phone, ya service..." class="w-full pl-10 pr-4 py-3 rounded-2xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">🔍</span>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="flex gap-2 overflow-x-auto pb-1">
+        <button data-filter="All" class="queue-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 shrink-0 cursor-pointer">All</button>
+        <button data-filter="Pending" class="queue-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer">Pending</button>
+        <button data-filter="Completed" class="queue-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer">Completed</button>
+        <button data-filter="Cancelled" class="queue-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer">Cancelled</button>
+      </div>
+
+      <!-- Bookings List -->
+      <div id="queue-list" class="space-y-3">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RATE CARD / SERVICES ==================== -->
+    <section id="tab-services" class="tab-panel hidden animate-slide-up space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Rate Card & Services Manager</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Nayi service add karo, price edit karo, ya remove karo.</p>
+        </div>
+        <span id="services-lock-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30 shrink-0">🔒 Owner Only</span>
+      </div>
+
+      <!-- Locked Banner for Services -->
+      <div id="services-lock-banner" class="hidden rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3">
+        <div class="text-xs text-slate-700 dark:text-slate-200">
+          <span class="font-bold text-amber-500">Read-Only Mode:</span> Rate card prices aur items edit karne ke liye 4-digit Owner PIN unlock karo.
+        </div>
+        <button onclick="openPinModal('unlock')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 cursor-pointer">Unlock PIN</button>
+      </div>
+
+      <!-- Add / Edit Service Form -->
+      <form id="service-form" class="bg-white dark:bg-obsidian-800 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <input type="hidden" id="edit-service-id" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Service Name</label>
+            <input id="service-name-input" type="text" required placeholder="e.g. Haircut + Beard Combo" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Price (₹)</label>
+            <input id="service-price-input" type="number" min="1" required placeholder="200" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" id="service-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer">
+            + Add Service
+          </button>
+          <button type="button" id="service-cancel-edit-btn" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs sm:text-sm cursor-pointer">
+            Cancel Edit
+          </button>
+        </div>
+      </form>
+
+      <!-- Services List -->
+      <div id="services-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3.5: OFFERS & DISCOUNTS ==================== -->
+    <section id="tab-offers" class="tab-panel hidden animate-slide-up space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Offers & Discounts</h2>
+            <span id="offers-lock-pill" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">🔒 View Only</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Active offers sab dekh sakte hain; add/edit/toggle/delete ke liye Owner PIN chahiye.</p>
+        </div>
+        <button onclick="shareOffersOnWhatsApp()" class="px-4 py-2.5 rounded-xl bg-green-600 hover:bg-green-500 text-white font-bold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer self-start sm:self-auto">
+          <span>📲</span>
+          <span>Share Today's Offer on WhatsApp</span>
+        </button>
+      </div>
+
+      <!-- Locked Banner for Offers -->
+      <div id="offers-lock-banner" class="hidden rounded-2xl p-4 bg-amber-500/10 border border-amber-500/30 flex items-center justify-between gap-3">
+        <div class="text-xs text-slate-700 dark:text-slate-200">
+          <span class="font-bold text-amber-500">Offers Locked:</span> Naye offers add karne, edit karne, ya ON/OFF karne ke liye Owner PIN unlock karo.
+        </div>
+        <button onclick="openPinModal('unlock')" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs shrink-0 cursor-pointer">Unlock PIN</button>
+      </div>
+
+      <!-- Add / Edit Offer Form -->
+      <form id="offer-form" class="bg-white dark:bg-obsidian-800 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+        <input type="hidden" id="edit-offer-id" value="" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Offer Title *</label>
+            <input id="offer-title-input" type="text" required placeholder="e.g. Today's Special: 15% OFF" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Offer Type *</label>
+            <select id="offer-type-input" onchange="toggleOfferValueField()" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+              <option value="free">🎁 Free Add-on / Combo (Iske sath ye FREE)</option>
+              <option value="flat">💵 Flat ₹ Discount</option>
+              <option value="percent">🏷️ Percentage % Discount</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div id="offer-value-wrap" class="hidden">
+            <label id="offer-value-label" class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Discount Value *</label>
+            <input id="offer-value-input" type="number" min="1" placeholder="50" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div id="offer-free-wrap">
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Free Item / Add-on Name *</label>
+            <input id="offer-free-input" type="text" placeholder="e.g. Scalp Massage / Serum Finish" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Short Note / Condition (Optional)</label>
+            <input id="offer-note-input" type="text" placeholder="e.g. Valid on Haircut & combos" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-1">
+          <button type="submit" id="offer-submit-btn" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer">
+            + Add Offer
+          </button>
+          <button type="button" id="offer-cancel-edit-btn" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs sm:text-sm cursor-pointer">
+            Cancel Edit
+          </button>
+        </div>
+      </form>
+
+      <!-- Offers List -->
+      <div id="offers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Dynamically populated -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: HISAAB-KITAAB ==================== -->
+    <section id="tab-hisaab" class="tab-panel hidden animate-slide-up space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Daily Hisaab-Kitaab</h2>
+            <span id="hisaab-lock-pill" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/30">🔒 Income Locked</span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Cash vs UPI breakdown aur date-wise summary.</p>
+        </div>
+        <input id="hisaab-date-filter" type="date" class="px-3.5 py-2 rounded-xl bg-white dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      </div>
+
+      <!-- Locked Income Overlay Card -->
+      <div id="hisaab-lock-card" class="hidden rounded-3xl p-5 bg-white dark:bg-obsidian-800 border border-amber-500/35 shadow-sm text-center space-y-2.5">
+        <div class="text-2xl">🔐</div>
+        <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Daily Income & Billing Protected</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          Cash/UPI totals, transactions, aur summary export sirf Owner PIN unlock hone ke baad dikhenge.
+        </p>
+        <button onclick="openPinModal('unlock')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">
+          Unlock Hisaab-Kitaab (PIN)
+        </button>
+      </div>
+
+      <!-- Revenue Breakdown Cards -->
+      <div id="hisaab-protected-content" class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <!-- Date Transactions List -->
+        <div class="bg-white dark:bg-obsidian-800 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <h3 class="text-sm font-bold mb-3">Transactions for Selected Date</h3>
+          <div id="hisaab-list" class="space-y-2.5">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SETTINGS ==================== -->
+    <section id="tab-settings" class="tab-panel hidden animate-slide-up space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Salon Settings</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Apne salon ka naam, Owner PIN, aur data manage karo.</p>
+        </div>
+        <button id="settings-lock-action-btn" onclick="handleOwnerBadgeClick()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">
+          Unlock PIN
+        </button>
+      </div>
+
+      <div class="bg-white dark:bg-obsidian-800 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div>
+          <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Salon Name</label>
+          <div class="flex gap-2 mt-1.5">
+            <input id="setting-salon-name" type="text" placeholder="e.g. Royal Cuts Salon" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            <button onclick="saveSalonName()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm cursor-pointer">Save</button>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Ye naam header aur WhatsApp reminder message mein auto-update ho jayega.</p>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-700" />
+
+        <!-- Owner PIN Security Controls -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900 dark:text-white">Owner 4-Digit PIN Security</h3>
+              <p id="pin-status-note" class="text-[11px] text-slate-500 dark:text-slate-400">Default PIN: <span class="font-mono font-bold text-amber-500">1234</span> (First time unlock ke baad change kar lein).</p>
+            </div>
+            <button onclick="openPinModal('change')" class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white font-bold text-xs cursor-pointer shrink-0">
+              Change PIN
+            </button>
+          </div>
+          <div class="rounded-2xl p-3 bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+            <strong class="text-amber-500">Security Note:</strong> PIN ka salted hash browser <code class="font-mono">localStorage</code> mein save hota hai (plain text nahi). Yeh client-side UI lock hai—staff/clients ko accidental edits se rokta hai, par full server-side security ke liye backend/database auth chahiye.
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-700" />
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button onclick="copyDailySummary()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm cursor-pointer">
+            📤 Export Today's Summary
+          </button>
+          <button onclick="openResetConfirm()" class="py-3 px-4 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-500 border border-rose-500/30 font-bold text-xs sm:text-sm cursor-pointer">
+            🗑️ Reset Demo Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Confirm Box for Reset (No browser confirm()) -->
+      <div id="reset-confirm-box" class="hidden bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 rounded-2xl p-4">
+        <p class="text-sm font-semibold text-rose-700 dark:text-rose-300 mb-3">Pakka saare bookings clear karke default demo data reload karna hai?</p>
+        <div class="flex gap-2">
+          <button onclick="confirmResetData()" class="px-4 py-2 rounded-xl bg-rose-600 text-white font-bold text-xs cursor-pointer">Haan, Reset Karo</button>
+          <button onclick="closeResetConfirm()" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-bold text-xs cursor-pointer">Cancel</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== 4-DIGIT OWNER PIN MODAL ==================== -->
+  <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-obsidian-800 w-full max-w-xs rounded-3xl p-5 border border-amber-500/35 shadow-2xl animate-slide-up space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 id="pin-modal-title" class="text-base font-extrabold text-slate-900 dark:text-white">Owner PIN Unlock</h3>
+          <p id="pin-modal-sub" class="text-[11px] text-slate-500 dark:text-slate-400">Default PIN: 1234</p>
+        </div>
+        <button onclick="closePinModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- 4-Digit Dots Display -->
+      <div class="flex items-center justify-center gap-3 py-1">
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-amber-500 bg-transparent transition"></span>
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-amber-500 bg-transparent transition"></span>
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-amber-500 bg-transparent transition"></span>
+        <span class="pin-dot w-4 h-4 rounded-full border-2 border-amber-500 bg-transparent transition"></span>
+      </div>
+
+      <p id="pin-feedback" class="text-center text-xs font-semibold text-slate-500 dark:text-slate-400 min-h-[18px]">4-digit PIN enter karo</p>
+
+      <!-- Numeric Keypad -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="appendPinDigit('1')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">1</button>
+        <button type="button" onclick="appendPinDigit('2')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">2</button>
+        <button type="button" onclick="appendPinDigit('3')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">3</button>
+        <button type="button" onclick="appendPinDigit('4')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">4</button>
+        <button type="button" onclick="appendPinDigit('5')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">5</button>
+        <button type="button" onclick="appendPinDigit('6')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">6</button>
+        <button type="button" onclick="appendPinDigit('7')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">7</button>
+        <button type="button" onclick="appendPinDigit('8')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">8</button>
+        <button type="button" onclick="appendPinDigit('9')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">9</button>
+        <button type="button" onclick="clearPinBuffer()" class="py-3.5 rounded-2xl bg-slate-200 dark:bg-slate-700 text-xs font-bold cursor-pointer">Clear</button>
+        <button type="button" onclick="appendPinDigit('0')" class="py-3.5 rounded-2xl bg-slate-100 dark:bg-obsidian-900 hover:bg-amber-500/20 font-extrabold text-base cursor-pointer">0</button>
+        <button type="button" onclick="backspacePinDigit()" class="py-3.5 rounded-2xl bg-slate-200 dark:bg-slate-700 text-sm font-bold cursor-pointer">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOOKING MODAL ==================== -->
+  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-white dark:bg-obsidian-800 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col border border-slate-200 dark:border-slate-700 shadow-2xl animate-slide-up overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-700">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white">New Appointment / Walk-in</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Details fill karo aur booking confirm karo.</p>
+        </div>
+        <button onclick="closeBookingModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <!-- Modal Form -->
+      <form id="booking-form" class="p-5 overflow-y-auto space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Client Name *</label>
+            <input id="b-name" type="text" required placeholder="e.g. Rahul Verma" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Phone Number *</label>
+            <input id="b-phone" type="tel" required placeholder="e.g. 9876543210" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <!-- Multi-select Services Checklist -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Select Services (Multi-select) *</label>
+            <span id="b-total-badge" class="text-xs font-extrabold text-amber-600 dark:text-amber-400">Total: ₹0</span>
+          </div>
+          <div id="b-services-checklist" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-44 overflow-y-auto p-1">
+            <!-- Dynamically populated checkboxes -->
+          </div>
+        </div>
+
+        <!-- Optional Offer / Discount Selector -->
+        <div>
+          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Apply Offer / Discount (Optional)</label>
+          <select id="b-offer-select" onchange="updateBookingTotal()" class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+            <option value="">— No Offer Applied —</option>
+          </select>
+        </div>
+
+        <!-- Live Bill Breakdown Preview -->
+        <div id="b-bill-preview" class="rounded-2xl p-3 bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-xs space-y-1">
+          <div class="flex justify-between text-slate-500 dark:text-slate-400">
+            <span>Subtotal</span>
+            <span id="b-subtotal-val">₹0</span>
+          </div>
+          <div id="b-discount-row" class="hidden flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+            <span id="b-discount-label">Offer</span>
+            <span id="b-discount-val">-₹0</span>
+          </div>
+          <div class="flex justify-between font-extrabold text-sm text-slate-900 dark:text-white pt-1.5 border-t border-slate-200 dark:border-slate-700">
+            <span>Final Total</span>
+            <span id="b-final-val" class="text-amber-600 dark:text-amber-400">₹0</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Date *</label>
+            <input id="b-date" type="date" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Time Slot *</label>
+            <input id="b-time" type="time" required class="mt-1 w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Payment Mode</label>
+          <div class="grid grid-cols-3 gap-2 mt-1.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="b-payment" value="Cash" class="peer sr-only" checked />
+              <div class="py-2 text-center rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold peer-checked:bg-amber-500 peer-checked:text-slate-950 peer-checked:border-amber-500 transition">💵 Cash</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="b-payment" value="UPI" class="peer sr-only" />
+              <div class="py-2 text-center rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold peer-checked:bg-emerald-500 peer-checked:text-slate-950 peer-checked:border-emerald-500 transition">📱 UPI</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="b-payment" value="Pending" class="peer sr-only" />
+              <div class="py-2 text-center rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold peer-checked:bg-rose-500 peer-checked:text-white peer-checked:border-rose-500 transition">⏳ Pending</div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase">Notes (Optional)</label>
+          <input id="b-notes" type="text" placeholder="e.g. Fade cut, low beard, sensitive skin..." class="mt-1 w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+
+        <button type="submit" class="w-full py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg shadow-amber-500/20 transition active:scale-95 cursor-pointer">
+          Save Appointment
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-obsidian-900/95 glass-card border-t border-slate-200 dark:border-slate-800 px-2 py-2">
+    <div class="max-w-3xl mx-auto grid grid-cols-6 gap-1">
+      <button data-tab="dashboard" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-amber-500 font-bold text-[10px] sm:text-xs cursor-pointer">
+        <span class="text-lg mb-0.5">🏠</span>
+        <span>Home</span>
+      </button>
+      <button data-tab="queue" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] sm:text-xs cursor-pointer">
+        <span class="text-lg mb-0.5">📋</span>
+        <span>Queue</span>
+      </button>
+      <button data-tab="services" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] sm:text-xs cursor-pointer">
+        <span class="text-lg mb-0.5">✂️</span>
+        <span>Rates</span>
+      </button>
+      <button data-tab="offers" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] sm:text-xs cursor-pointer">
+        <span class="text-lg mb-0.5">🎁</span>
+        <span>Offers</span>
+      </button>
+      <button data-tab="hisaab" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] sm:text-xs cursor-pointer">
+        <span class="text-lg mb-0.5">💰</span>
+        <span>Hisaab</span>
+      </button>
+      <button data-tab="settings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-500 dark:text-slate-400 font-semibold text-[10px] sm:text-xs cursor-pointer">
+        <span class="text-lg mb-0.5">⚙️</span>
+        <span>Settings</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. DEFAULT DATA & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      SALON_NAME: 'salonflow_salon_name',
+      SERVICES: 'salonflow_services_v1',
+      OFFERS: 'salonflow_offers_v1',
+      BOOKINGS: 'salonflow_bookings_v1',
+      THEME: 'salonflow_theme',
+      PIN_HASH: 'salonflow_owner_pin_hash_v1',
+      PIN_CUSTOMIZED: 'salonflow_owner_pin_custom_v1'
+    };
+
+    const PIN_SALT = 'salonflow_v1_salt';
+    const DEFAULT_PIN = '1234';
+
+    function hashPin(pin) {
+      // Deterministic salted hash for client-side UI lock (not cryptographic server auth)
+      const str = `${PIN_SALT}:${pin}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= c + i;
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}`;
+    }
+
+    function ensureDefaultPinHash() {
+      if (!localStorage.getItem(STORAGE_KEYS.PIN_HASH)) {
+        localStorage.setItem(STORAGE_KEYS.PIN_HASH, hashPin(DEFAULT_PIN));
+      }
+    }
+    let salonName = localStorage.getItem(STORAGE_KEYS.SALON_NAME) || 'Royal Cuts Salon';
+    let services = JSON.parse(localStorage.getItem(STORAGE_KEYS.SERVICES)) || DEFAULT_SERVICES;
+    let offers = JSON.parse(localStorage.getItem(STORAGE_KEYS.OFFERS)) || DEFAULT_OFFERS;
+    let bookings = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS)) || getDefaultBookings();
+    let currentFilter = 'All';
+
+    // Owner PIN Lock state (starts locked for safety)
+    let isOwnerUnlocked = false;
+    let pinFailedAttempts = 0;
+    let pinLockoutUntil = 0;
+    let pinModalMode = 'unlock'; // 'unlock' | 'change-verify' | 'change-new'
+    let pinBuffer = '';
+    let pendingAfterUnlock = null;
+
+    function persistData() {
+      localStorage.setItem(STORAGE_KEYS.SALON_NAME, salonName);
+      localStorage.setItem(STORAGE_KEYS.SERVICES, JSON.stringify(services));
+      localStorage.setItem(STORAGE_KEYS.OFFERS, JSON.stringify(offers));
+      localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(bookings));
+    }
+
+    // =========================================================================
+    // 1.5 OWNER PIN LOCK & GATING
+    // =========================================================================
+    function updatePinDots() {
+      document.querySelectorAll('#pin-modal .pin-dot').forEach((dot, idx) => {
+        const filled = idx < pinBuffer.length;
+        dot.classList.toggle('bg-amber-500', filled);
+        dot.classList.toggle('scale-110', filled);
+      });
+    }
+
+    function setPinFeedback(msg, isError = false) {
+      const el = document.getElementById('pin-feedback');
+      el.textContent = msg;
+      el.className = `text-center text-xs font-semibold min-h-[18px] ${isError ? 'text-rose-500' : 'text-slate-500 dark:text-slate-400'}`;
+    }
+
+    function openPinModal(mode = 'unlock', onSuccess = null) {
+      ensureDefaultPinHash();
+      pinModalMode = mode === 'change' ? 'change-verify' : 'unlock';
+      pendingAfterUnlock = onSuccess;
+      pinBuffer = '';
+      updatePinDots();
+
+      const titleEl = document.getElementById('pin-modal-title');
+      const subEl = document.getElementById('pin-modal-sub');
+      const isCustom = localStorage.getItem(STORAGE_KEYS.PIN_CUSTOMIZED) === '1';
+
+      if (pinModalMode === 'change-verify') {
+        titleEl.textContent = 'Verify Current PIN';
+        subEl.textContent = isCustom ? 'Enter existing 4-digit PIN' : 'Default PIN: 1234';
+        setPinFeedback('Purana 4-digit PIN enter karo');
+      } else {
+        titleEl.textContent = 'Owner PIN Unlock';
+        subEl.textContent = isCustom ? 'Custom 4-digit Owner PIN' : 'Default PIN: 1234';
+        setPinFeedback('4-digit PIN enter karo');
+      }
+
+      const modal = document.getElementById('pin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePinModal() {
+      pinBuffer = '';
+      pendingAfterUnlock = null;
+      const modal = document.getElementById('pin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function clearPinBuffer() {
+      pinBuffer = '';
+      updatePinDots();
+      setPinFeedback('Cleared');
+    }
+
+    function backspacePinDigit() {
+      pinBuffer = pinBuffer.slice(0, -1);
+      updatePinDots();
+    }
+
+    function appendPinDigit(digit) {
+      const now = Date.now();
+      if (now < pinLockoutUntil) {
+        const secs = Math.ceil((pinLockoutUntil - now) / 1000);
+        setPinFeedback(`Too many attempts. Wait ${secs}s`, true);
+        return;
+      }
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += digit;
+      updatePinDots();
+      if (pinBuffer.length === 4) {
+        submitPinBuffer();
+      }
+    }
+
+    function submitPinBuffer() {
+      ensureDefaultPinHash();
+      const storedHash = localStorage.getItem(STORAGE_KEYS.PIN_HASH);
+      const enteredHash = hashPin(pinBuffer);
+
+      if (pinModalMode === 'unlock') {
+        if (enteredHash === storedHash) {
+          isOwnerUnlocked = true;
+          pinFailedAttempts = 0;
+          const cb = pendingAfterUnlock;
+          closePinModal();
+          applyOwnerLockUI();
+          showToast('Owner mode unlocked! 🔓');
+          if (typeof cb === 'function') cb();
+        } else {
+          pinFailedAttempts++;
+          pinBuffer = '';
+          updatePinDots();
+          if (pinFailedAttempts >= 3) {
+            pinLockoutUntil = Date.now() + 15000;
+            setPinFeedback('3 wrong attempts! Locked for 15s.', true);
+          } else {
+            setPinFeedback(`Wrong PIN (${pinFailedAttempts}/3 attempts)`, true);
+          }
+        }
+      } else if (pinModalMode === 'change-verify') {
+        if (enteredHash === storedHash) {
+          pinModalMode = 'change-new';
+          pinBuffer = '';
+          updatePinDots();
+          document.getElementById('pin-modal-title').textContent = 'Set New 4-Digit PIN';
+          document.getElementById('pin-modal-sub').textContent = 'Choose any 4 digits (0-9)';
+          setPinFeedback('Naya 4-digit PIN enter karo');
+        } else {
+          pinBuffer = '';
+          updatePinDots();
+          setPinFeedback('Current PIN galat hai', true);
+        }
+      } else if (pinModalMode === 'change-new') {
+        localStorage.setItem(STORAGE_KEYS.PIN_HASH, enteredHash);
+        localStorage.setItem(STORAGE_KEYS.PIN_CUSTOMIZED, '1');
+        isOwnerUnlocked = true;
+        closePinModal();
+        applyOwnerLockUI();
+        showToast('New Owner PIN saved! 🔐');
+      }
+    }
+
+    function handleOwnerBadgeClick() {
+      if (isOwnerUnlocked) {
+        isOwnerUnlocked = false;
+        resetServiceForm();
+        resetOfferForm();
+        applyOwnerLockUI();
+        showToast('Owner mode locked 🔒');
+      } else {
+        openPinModal('unlock');
+      }
+    }
+
+    function requireOwner(actionFn) {
+      if (isOwnerUnlocked) {
+        actionFn();
+        return;
+      }
+      openPinModal('unlock', actionFn);
+    }
+
+    function applyOwnerLockUI() {
+      const icon = document.getElementById('owner-lock-icon');
+      const label = document.getElementById('owner-lock-label');
+      const badgeBtn = document.getElementById('owner-lock-btn');
+      const settingsBtn = document.getElementById('settings-lock-action-btn');
+
+      if (icon) icon.textContent = isOwnerUnlocked ? '🔓' : '🔒';
+      if (label) label.textContent = isOwnerUnlocked ? 'Owner Unlocked' : 'Owner Locked';
+      if (badgeBtn) {
+        badgeBtn.classList.toggle('border-emerald-500/50', isOwnerUnlocked);
+        badgeBtn.classList.toggle('text-emerald-500', isOwnerUnlocked);
+      }
+      if (settingsBtn) settingsBtn.textContent = isOwnerUnlocked ? 'Lock Now' : 'Unlock PIN';
+
+      // Rate card gating
+      const srvPill = document.getElementById('services-lock-pill');
+      const srvBanner = document.getElementById('services-lock-banner');
+      const srvForm = document.getElementById('service-form');
+      if (srvPill) srvPill.textContent = isOwnerUnlocked ? '🔓 Owner Mode' : '🔒 Owner Only';
+      if (srvBanner) srvBanner.classList.toggle('hidden', isOwnerUnlocked);
+      if (srvForm) {
+        srvForm.querySelectorAll('input, button').forEach(el => {
+          if (el.id !== 'service-cancel-edit-btn') el.disabled = !isOwnerUnlocked;
+        });
+        srvForm.classList.toggle('opacity-60', !isOwnerUnlocked);
+      }
+
+      // Offers gating
+      const offPill = document.getElementById('offers-lock-pill');
+      const offBanner = document.getElementById('offers-lock-banner');
+      const offForm = document.getElementById('offer-form');
+      if (offPill) offPill.textContent = isOwnerUnlocked ? '🔓 Editable' : '🔒 View Only';
+      if (offBanner) offBanner.classList.toggle('hidden', isOwnerUnlocked);
+      if (offForm) {
+        offForm.querySelectorAll('input, select, button').forEach(el => {
+          if (el.id !== 'offer-cancel-edit-btn') el.disabled = !isOwnerUnlocked;
+        });
+        offForm.classList.toggle('opacity-60', !isOwnerUnlocked);
+      }
+
+      // Hisaab-Kitaab income gating
+      const hisPill = document.getElementById('hisaab-lock-pill');
+      const hisLockCard = document.getElementById('hisaab-lock-card');
+      const hisContent = document.getElementById('hisaab-protected-content');
+      if (hisPill) hisPill.textContent = isOwnerUnlocked ? '🔓 Income Visible' : '🔒 Income Locked';
+      if (hisLockCard) hisLockCard.classList.toggle('hidden', isOwnerUnlocked);
+      if (hisContent) hisContent.classList.toggle('hidden', !isOwnerUnlocked);
+
+      // PIN status note
+      const pinNote = document.getElementById('pin-status-note');
+      if (pinNote) {
+        const isCustom = localStorage.getItem(STORAGE_KEYS.PIN_CUSTOMIZED) === '1';
+        pinNote.innerHTML = isCustom
+          ? 'Custom 4-digit PIN set hai. <span class="text-emerald-500 font-semibold">Change PIN</span> se update kar sakte hain.'
+          : 'Default PIN: <span class="font-mono font-bold text-amber-500">1234</span> (First time unlock ke baad change kar lein).';
+      }
+
+      renderServices();
+      renderOffers();
+      renderHisaab();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('pin-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        appendPinDigit(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspacePinDigit();
+      } else if (e.key === 'Escape') {
+        closePinModal();
+      }
+    });
+
+      if (selected.length === 0) {
+        showToast('Kam se kam 1 service select karo!', '⚠️');
+        return;
+      }
+
+      const offerId = document.getElementById('b-offer-select').value;
+      const appliedOffer = offers.find(o => o.id === offerId) || null;
+      const discountAmount = calculateOfferDiscount(subtotal, appliedOffer);
+      const total = Math.max(0, subtotal - discountAmount);
+
+      const payment = document.querySelector('input[name="b-payment"]:checked').value;
+      const newBooking = {
+        id: 'b_' + Date.now(),
+        name: document.getElementById('b-name').value.trim(),
+        phone: document.getElementById('b-phone').value.trim(),
+        services: selected,
+        subtotal,
+        appliedOffer: appliedOffer ? { ...appliedOffer } : null,
+        discountAmount,
+        total,
+        date: document.getElementById('b-date').value,
+        time: document.getElementById('b-time').value,
+        payment,
+        status: 'Pending',
+        notes: document.getElementById('b-notes').value.trim()
+      };
+
+      bookings.unshift(newBooking);
+      persistData();
+      closeBookingModal();
+      renderDashboard();
+      renderQueue();
+      showToast('Booking saved successfully!');
+    });
+
+    // =========================================================================
+    // 7. RATE CARD / SERVICES MANAGER
+    // =========================================================================
+    function renderServices() {
+      const el = document.getElementById('services-list');
+      el.innerHTML = services.map(s => `
+        <div class="bg-white dark:bg-obsidian-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shadow-sm">
+          <div class="min-w-0">
+            <div class="font-bold text-sm truncate">${s.name}</div>
+            <div class="text-base font-extrabold text-amber-600 dark:text-amber-400">${formatINR(s.price)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${isOwnerUnlocked ? `
+              <button onclick="editService('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold cursor-pointer">Edit</button>
+              <button onclick="deleteService('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold cursor-pointer">✕</button>
+            ` : `
+              <button onclick="openPinModal('unlock')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-500 text-xs font-bold cursor-pointer">🔒 PIN</button>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('service-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      requireOwner(() => {
+        const id = document.getElementById('edit-service-id').value;
+        const name = document.getElementById('service-name-input').value.trim();
+        const price = Number(document.getElementById('service-price-input').value);
+        if (!name || price <= 0) return;
+
+        if (id) {
+          const s = services.find(x => x.id === id);
+          if (s) { s.name = name; s.price = price; }
+          showToast('Service updated!');
+        } else {
+          services.push({ id: 's_' + Date.now(), name, price });
+          showToast('New service added!');
+        }
+
+        persistData();
+        resetServiceForm();
+        renderServices();
+      });
+    });
+
+    function editService(id) {
+      requireOwner(() => {
+        const s = services.find(x => x.id === id);
+        if (!s) return;
+        document.getElementById('edit-service-id').value = s.id;
+        document.getElementById('service-name-input').value = s.name;
+        document.getElementById('service-price-input').value = s.price;
+        document.getElementById('service-submit-btn').textContent = 'Save Changes';
+        document.getElementById('service-cancel-edit-btn').classList.remove('hidden');
+      });
+    }
+
+    document.getElementById('service-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-service-id').value;
+      const name = document.getElementById('service-name-input').value.trim();
+      const price = Number(document.getElementById('service-price-input').value);
+      if (!name || price <= 0) return;
+
+      if (id) {
+        const s = services.find(x => x.id === id);
+        if (s) { s.name = name; s.price = price; }
+        showToast('Service updated!');
+      } else {
+        services.push({ id: 's_' + Date.now(), name, price });
+        showToast('New service added!');
+      }
+
+      persistData();
+      resetServiceForm();
+      renderServices();
+    });
+
+    function editService(id) {
+      const s = services.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('edit-service-id').value = s.id;
+      document.getElementById('service-name-input').value = s.name;
+      document.getElementById('service-price-input').value = s.price;
+      document.getElementById('service-submit-btn').textContent = 'Save Changes';
+      document.getElementById('service-cancel-edit-btn').classList.remove('hidden');
+    }
+
+    function resetServiceForm() {
+      document.getElementById('edit-service-id').value = '';
+      document.getElementById('service-form').reset();
+      document.getElementById('service-submit-btn').textContent = '+ Add Service';
+      document.getElementById('service-cancel-edit-btn').classList.add('hidden');
+    }
+
+    document.getElementById('service-cancel-edit-btn').addEventListener('click', resetServiceForm);
+
+    function deleteService(id) {
+      requireOwner(() => {
+        services = services.filter(x => x.id !== id);
+        persistData();
+        renderServices();
+        showToast('Service removed', '🗑️');
+      });
+    }
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/70">
+              ${isOwnerUnlocked ? `
+                <div class="flex items-center gap-1.5">
+                  <button onclick="editOffer('${o.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold cursor-pointer">Edit</button>
+                  <button onclick="deleteOffer('${o.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold cursor-pointer">Delete</button>
+                </div>
+              ` : `
+                <button onclick="openPinModal('unlock')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 text-amber-500 text-xs font-bold cursor-pointer">🔒 Unlock to Edit</button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('offer-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      requireOwner(() => {
+        const id = document.getElementById('edit-offer-id').value;
+        const title = document.getElementById('offer-title-input').value.trim();
+        const type = document.getElementById('offer-type-input').value;
+        const value = Number(document.getElementById('offer-value-input').value || 0);
+        const freeItem = document.getElementById('offer-free-input').value.trim();
+        const note = document.getElementById('offer-note-input').value.trim();
+
+        if (!title) return;
+        if (type === 'free' && !freeItem) {
+          showToast('Free item ka naam likho!', '⚠️');
+          return;
+        }
+
+        if (id) {
+          const o = offers.find(x => x.id === id);
+          if (o) { o.title = title; o.type = type; o.value = value; o.freeItem = freeItem; o.note = note; }
+          showToast('Offer updated!');
+        } else {
+          offers.unshift({ id: 'o_' + Date.now(), title, type, value, freeItem, note, active: true });
+          showToast('New offer added! 🎁');
+        }
+
+        persistData();
+        resetOfferForm();
+        renderOffers();
+      });
+    });
+
+    function editOffer(id) {
+      requireOwner(() => {
+        const o = offers.find(x => x.id === id);
+        if (!o) return;
+        document.getElementById('edit-offer-id').value = o.id;
+        document.getElementById('offer-title-input').value = o.title;
+        document.getElementById('offer-type-input').value = o.type;
+        document.getElementById('offer-value-input').value = o.value || '';
+        document.getElementById('offer-free-input').value = o.freeItem || '';
+        document.getElementById('offer-note-input').value = o.note || '';
+        toggleOfferValueField();
+        document.getElementById('offer-submit-btn').textContent = 'Save Changes';
+        document.getElementById('offer-cancel-edit-btn').classList.remove('hidden');
+      });
+    }
+    }
+
+    function renderOffers() {
+      const el = document.getElementById('offers-list');
+      if (offers.length === 0) {
+        el.innerHTML = `<div class="sm:col-span-2 bg-white dark:bg-obsidian-800 rounded-3xl p-8 text-center text-sm text-slate-400 border border-slate-200 dark:border-slate-800">Abhi koi offer nahi hai. Upar form se add karo!</div>`;
+        return;
+      }
+
+      el.innerHTML = offers.map(o => {
+        const badgeStyle =
+          o.type === 'free' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' :
+          o.type === 'flat' ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30' :
+          'bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30';
+
+        return `
+          <div class="bg-white dark:bg-obsidian-800 rounded-2xl p-4 border ${o.active ? 'border-amber-500/40' : 'border-slate-200 dark:border-slate-800 opacity-65'} shadow-sm space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-extrabold text-sm">${o.title}</h3>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${badgeStyle}">${getOfferBadgeLabel(o)}</span>
+                </div>
+                ${o.note ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">${o.note}</p>` : ''}
+              </div>
+              <button onclick="toggleOfferActive('${o.id}')" class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${o.active ? 'bg-emerald-500 text-slate-950' : 'bg-slate-300 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}">
+                ${o.active ? 'ACTIVE' : 'OFF'}
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700/70">
+              <button onclick="editOffer('${o.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold cursor-pointer">Edit</button>
+              <button onclick="deleteOffer('${o.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 text-rose-500 text-xs font-bold cursor-pointer">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('offer-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('edit-offer-id').value;
+      const title = document.getElementById('offer-title-input').value.trim();
+      const type = document.getElementById('offer-type-input').value;
+      const value = Number(document.getElementById('offer-value-input').value || 0);
+      const freeItem = document.getElementById('offer-free-input').value.trim();
+      const note = document.getElementById('offer-note-input').value.trim();
+
+      if (!title) return;
+      if (type === 'free' && !freeItem) {
+        showToast('Free item ka naam likho!', '⚠️');
+        return;
+      }
+
+      if (id) {
+        const o = offers.find(x => x.id === id);
+        if (o) { o.title = title; o.type = type; o.value = value; o.freeItem = freeItem; o.note = note; }
+        showToast('Offer updated!');
+      } else {
+        offers.unshift({ id: 'o_' + Date.now(), title, type, value, freeItem, note, active: true });
+        showToast('New offer added! 🎁');
+      }
+
+      persistData();
+      resetOfferForm();
+      renderOffers();
+    });
+
+    function editOffer(id) {
+      const o = offers.find(x => x.id === id);
+      if (!o) return;
+      document.getElementById('edit-offer-id').value = o.id;
+      document.getElementById('offer-title-input').value = o.title;
+      document.getElementById('offer-type-input').value = o.type;
+      document.getElementById('offer-value-input').value = o.value || '';
+      document.getElementById('offer-free-input').value = o.freeItem || '';
+      document.getElementById('offer-note-input').value = o.note || '';
+      toggleOfferValueField();
+      document.getElementById('offer-submit-btn').textContent = 'Save Changes';
+      document.getElementById('offer-cancel-edit-btn').classList.remove('hidden');
+    }
+
+    function resetOfferForm() {
+      document.getElementById('edit-offer-id').value = '';
+      document.getElementById('offer-form').reset();
+      toggleOfferValueField();
+      document.getElementById('offer-submit-btn').textContent = '+ Add Offer';
+      document.getElementById('offer-cancel-edit-btn').classList.add('hidden');
+    }
+
+    document.getElementById('offer-cancel-edit-btn').addEventListener('click', resetOfferForm);
+
+    function toggleOfferActive(id) {
+      requireOwner(() => {
+        const o = offers.find(x => x.id === id);
+        if (!o) return;
+        o.active = !o.active;
+        persistData();
+        renderOffers();
+        showToast(o.active ? 'Offer activated!' : 'Offer paused');
+      });
+    }
+
+    function deleteOffer(id) {
+      requireOwner(() => {
+        offers = offers.filter(x => x.id !== id);
+        persistData();
+        renderOffers();
+        showToast('Offer deleted', '🗑️');
+      });
+    }
+
+    function deleteOffer(id) {
+      offers = offers.filter(x => x.id !== id);
+      persistData();
+      renderOffers();
+      showToast('Offer deleted', '🗑️');
+    }
+
+    function shareOffersOnWhatsApp() {
+      const active = offers.filter(o => o.active);
+      if (active.length === 0) {
+        showToast('Koi active offer nahi hai share karne ke liye!', '⚠️');
+        return;
+      }
+      const lines = active.map((o, idx) =>
+        `${idx + 1}. *${o.title}* (${getOfferBadgeLabel(o)})${o.note ? `\n   _${o.note}_` : ''}`
+      ).join('\n\n');
+      const promo = `🔥 *AAJ KA SPECIAL OFFER — ${salonName}* 🔥\n\nNamaste! Aaj hi apna slot book karo aur in amazing offers ka fayda uthao:\n\n${lines}\n\n⏳ Limited time offer! Reply karein booking ke liye. Thank you! 🙏`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(promo)}`, '_blank');
+    }
+
+    // =========================================================================
+    // 8. HISAAB-KITAAB & SUMMARY EXPORT
+    // =========================================================================
+    function renderHisaab() {
+      const dateInput = document.getElementById('hisaab-date-filter');
+      if (!dateInput.value) dateInput.value = getTodayISO();
+      if (!isOwnerUnlocked) return;
+      const targetDate = dateInput.value;
+
+      const dayBookings = bookings.filter(b => b.date === targetDate && b.status !== 'Cancelled');
+      let cash = 0, upi = 0, unpaid = 0;
+
+      dayBookings.forEach(b => {
+        if (b.status === 'Completed' && b.payment === 'Cash') cash += b.total;
+        else if (b.status === 'Completed' && b.payment === 'UPI') upi += b.total;
+        else if (b.payment === 'Pending' || b.status === 'Pending') unpaid += b.total;
+      });
+
+      document.getElementById('hisaab-total').textContent = formatINR(cash + upi);
+      document.getElementById('hisaab-cash').textContent = formatINR(cash);
+      document.getElementById('hisaab-upi').textContent = formatINR(upi);
+      document.getElementById('hisaab-unpaid').textContent = formatINR(unpaid);
+
+      const listEl = document.getElementById('hisaab-list');
+      if (dayBookings.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">Is date ke liye koi entry nahi hai.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = dayBookings.map(b => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-obsidian-900 border border-slate-200/70 dark:border-slate-700/70">
+          <div>
+            <div class="text-sm font-bold">${b.name}</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">${b.time} • ${b.status} • ${b.payment}</div>
+          </div>
+          <div class="text-sm font-extrabold ${b.status === 'Completed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}">${formatINR(b.total)}</div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('hisaab-date-filter').addEventListener('change', renderHisaab);
+
+    function copyDailySummary() {
+      requireOwner(() => {
+        const targetDate = document.getElementById('hisaab-date-filter').value || getTodayISO();
+        const dayBookings = bookings.filter(b => b.date === targetDate);
+        const completed = dayBookings.filter(b => b.status === 'Completed');
+        const pending = dayBookings.filter(b => b.status === 'Pending');
+
+        let cash = 0, upi = 0;
+        completed.forEach(b => {
+          if (b.payment === 'Cash') cash += b.total;
+          if (b.payment === 'UPI') upi += b.total;
+        });
+
+        const summary = [
+          `📊 *${salonName} — Daily Hisaab*`,
+          `📅 Date: ${targetDate}`,
+          `--------------------------`,
+          `✅ Completed Bookings: ${completed.length}`,
+          `⏳ Pending Bookings: ${pending.length}`,
+          `💵 Cash Revenue: ${formatINR(cash)}`,
+          `📱 UPI Revenue: ${formatINR(upi)}`,
+          `💰 *Total Earned: ${formatINR(cash + upi)}*`,
+          `--------------------------`,
+          `Generated by SalonFlow Pro`
+        ].join('\n');
+
+        const ta = document.createElement('textarea');
+        ta.value = summary;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Daily summary copied for WhatsApp!', '📋');
+      });
+    }
+
+    // =========================================================================
+    // 9. SETTINGS
+    // =========================================================================
+    function saveSalonName() {
+      requireOwner(() => {
+        const val = document.getElementById('setting-salon-name').value.trim();
+        if (!val) return;
+        salonName = val;
+        document.getElementById('header-salon-name').textContent = salonName;
+        persistData();
+        showToast('Salon name updated!');
+      });
+    }
+
+    // =========================================================================
+    // 9. SETTINGS
+    // =========================================================================
+    function saveSalonName() {
+      const val = document.getElementById('setting-salon-name').value.trim();
+      if (!val) return;
+      salonName = val;
+      document.getElementById('header-salon-name').textContent = salonName;
+      persistData();
+      showToast('Salon name updated!');
+    }
+
+    function openResetConfirm() {
+      document.getElementById('reset-confirm-box').classList.remove('hidden');
+    }
+    function closeResetConfirm() {
+      document.getElementById('reset-confirm-box').classList.add('hidden');
+    }
+    function confirmResetData() {
+      requireOwner(() => {
+        services = DEFAULT_SERVICES;
+        offers = DEFAULT_OFFERS;
+        bookings = getDefaultBookings();
+        persistData();
+        closeResetConfirm();
+        renderDashboard();
+        renderQueue();
+        renderServices();
+        renderOffers();
+        renderHisaab();
+        showToast('Demo data restored!');
+      });
+    }
+
+    // =========================================================================
+    // 10. INITIALIZATION
+    // =========================================================================
+    function init() {
+      ensureDefaultPinHash();
+      const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) || 'dark';
+      applyTheme(savedTheme);
+
+      document.getElementById('header-salon-name').textContent = salonName;
+      document.getElementById('setting-salon-name').value = salonName;
+      document.getElementById('header-date').textContent = new Date().toLocaleDateString('en-IN', {
+        weekday: 'short', day: 'numeric', month: 'short', year: 'numeric'
+      });
+      document.getElementById('hisaab-date-filter').value = getTodayISO();
+
+      renderDashboard();
+      renderQueue();
+      applyOwnerLockUI();
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
